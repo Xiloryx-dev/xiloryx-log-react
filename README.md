@@ -4,74 +4,107 @@ React error monitoring for [Xiloryx Log](https://log.xiloryx.fr) — capture JS 
 
 ## Installation
 
+### 1. Install the package
+
 ```bash
 npm install xiloryx-log-react
-# or
-yarn add xiloryx-log-react
 ```
 
-## Quick Start
+### 2. Get your public key
 
-Wrap your app with `XiloryxProvider` using your project's **public key** (found in Project Settings → JS Public Key).
+In your [Xiloryx Log dashboard](https://log.xiloryx.fr), open your project then go to **Settings**. Copy the **Public Key** (starts with `xlx_pub_`).
+
+### 3. Add the key to your environment file
+
+Add the key to your frontend `.env.production` (the Vite env file, **not** a Laravel/backend env):
+
+```env
+# .env.production  (frontend / Vite)
+VITE_XILORYX_PUBLIC_KEY=xlx_pub_your_key_here
+```
+
+> **Note:** Variables prefixed with `VITE_` are bundled into the client at build time. This key is **write-only** — it can only submit errors, it cannot read any data.
+
+### 4. Initialize in your entry file
+
+Add this at the very top of `main.tsx` / `index.tsx`, before anything else:
+
+```ts
+// main.tsx
+import { init } from 'xiloryx-log-react';
+init(import.meta.env.VITE_XILORYX_PUBLIC_KEY, { environment: 'production' });
+```
+
+That's it. Uncaught errors and unhandled promise rejections are captured automatically from this point on.
+
+---
+
+## Optional: restrict to your domain
+
+In **Project Settings → Allowed Origins**, add your production domain (e.g. `https://myapp.com`). Requests from any other origin will be rejected (403).
+
+---
+
+## Optional: React Error Boundary
+
+To also catch errors thrown during React component rendering, wrap your app with `ErrorBoundary`:
 
 ```tsx
-import { XiloryxProvider, ErrorBoundary } from 'xiloryx-log-react';
+import { init, ErrorBoundary } from 'xiloryx-log-react';
+
+init(import.meta.env.VITE_XILORYX_PUBLIC_KEY, { environment: 'production' });
 
 function App() {
   return (
-    <XiloryxProvider
-      publicKey="xlx_pub_your_key_here"
-      options={{
-        environment: 'production',
-        release: '1.0.0',
-      }}
-    >
-      <ErrorBoundary fallback={<p>Something went wrong.</p>}>
-        <YourApp />
-      </ErrorBoundary>
-    </XiloryxProvider>
+    <ErrorBoundary fallback={<p>Something went wrong.</p>}>
+      <YourApp />
+    </ErrorBoundary>
   );
 }
 ```
 
-That's it. Uncaught errors and unhandled promise rejections are automatically captured.
+---
 
-## Manual capture
+## Optional: manual capture
+
+```ts
+import { getClient } from 'xiloryx-log-react';
+
+try {
+  await riskyOperation();
+} catch (err) {
+  getClient()?.captureError(err, { action: 'riskyOperation' });
+}
+```
+
+Or with the React hook (requires `XiloryxProvider`):
 
 ```tsx
 import { useXiloryx } from 'xiloryx-log-react';
 
-function MyComponent() {
-  const { captureError } = useXiloryx();
-
-  const handleClick = async () => {
-    try {
-      await riskyOperation();
-    } catch (err) {
-      captureError(err, { action: 'riskyOperation' });
-    }
-  };
-
-  return <button onClick={handleClick}>Run</button>;
-}
+const { captureError } = useXiloryx();
+captureError(new Error('something went wrong'));
 ```
+
+---
 
 ## Options
 
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
 | `publicKey` | `string` | required | Your project's public key (`xlx_pub_...`) |
-| `options.endpoint` | `string` | `https://log.xiloryx.fr/api/js-errors` | Custom API endpoint |
 | `options.environment` | `string` | `undefined` | e.g. `'production'`, `'staging'` |
 | `options.release` | `string` | `undefined` | Your app version e.g. `'1.2.3'` |
-| `options.captureGlobalErrors` | `boolean` | `true` | Capture `window.onerror` events |
+| `options.endpoint` | `string` | `https://log.xiloryx.fr/api/js-errors` | Custom API endpoint |
+| `options.captureGlobalErrors` | `boolean` | `true` | Capture `window.onerror` |
 | `options.captureUnhandledRejections` | `boolean` | `true` | Capture unhandled promise rejections |
-| `options.beforeSend` | `(payload) => payload \| null` | `undefined` | Filter or modify payloads before sending. Return `null` to discard. |
+| `options.beforeSend` | `(payload) => payload \| null` | `undefined` | Filter/modify before sending. Return `null` to discard. |
 
 ## Security
 
 The public key (`xlx_pub_...`) is **write-only** — it can only submit errors, never read data.
-You can restrict which domains can use your key via **Allowed Origins** in Project Settings.
+It is safe to include in your frontend bundle.
+Restrict allowed domains via **Allowed Origins** in Project Settings.
 
 ## License
 

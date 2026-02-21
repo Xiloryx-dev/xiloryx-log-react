@@ -2,6 +2,48 @@ import type { XiloryxOptions, ErrorPayload } from './types';
 
 const DEFAULT_ENDPOINT = 'https://log.xiloryx.fr/api/js-errors';
 
+// Singleton instance created by init()
+let _instance: XiloryxClient | null = null;
+
+/**
+ * Initialize Xiloryx Log in one line.
+ * Sets up global error capture (window.onerror + unhandledrejection) automatically.
+ *
+ * @example
+ * import { init } from 'xiloryx-log-react';
+ * init('xlx_pub_...');
+ */
+export function init(publicKey: string, options: XiloryxOptions = {}): XiloryxClient {
+  _instance = new XiloryxClient(publicKey, options);
+
+  if (typeof window !== 'undefined') {
+    if (options.captureGlobalErrors !== false) {
+      window.addEventListener('error', (event: ErrorEvent) => {
+        _instance!.captureFromWindowError(
+          event.message,
+          event.filename,
+          event.lineno,
+          event.colno,
+          event.error,
+        );
+      });
+    }
+
+    if (options.captureUnhandledRejections !== false) {
+      window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
+        _instance!.captureFromRejection(event.reason);
+      });
+    }
+  }
+
+  return _instance;
+}
+
+/** Returns the client instance created by init(), or null if init() was not called. */
+export function getClient(): XiloryxClient | null {
+  return _instance;
+}
+
 export class XiloryxClient {
   private readonly publicKey: string;
   private readonly endpoint: string;
