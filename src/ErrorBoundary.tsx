@@ -1,9 +1,5 @@
 import React from 'react';
 import { XiloryxContext } from './XiloryxProvider';
-import type { XiloryxContextValue } from './XiloryxProvider';
-
-// Re-export type for internal use
-type ContextValue = XiloryxContextValue;
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -17,7 +13,7 @@ interface ErrorBoundaryState {
 
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   static contextType = XiloryxContext;
-  declare context: ContextValue | null;
+  declare context: React.ContextType<typeof XiloryxContext>;
 
   constructor(props: ErrorBoundaryProps) {
     super(props);

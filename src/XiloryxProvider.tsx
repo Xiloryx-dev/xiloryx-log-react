@@ -7,7 +7,7 @@ import React, {
 import { XiloryxClient } from './client';
 import type { XiloryxOptions } from './types';
 
-interface XiloryxContextValue {
+export interface XiloryxContextValue {
   client: XiloryxClient;
 }
 
