@@ -1,6 +1,6 @@
 {
   "name": "xiloryx-log-react",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "React error monitoring for Xiloryx Log — capture JS errors and send them to your dashboard.",
   "keywords": ["error-monitoring", "react", "xiloryx", "logging", "error-tracking"],
   "license": "MIT",
